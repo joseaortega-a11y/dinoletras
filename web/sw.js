@@ -1,6 +1,6 @@
 // Funciona sin internet: guarda los archivos del juego y los sirve desde el celular.
 // Sube VERSION cada vez que cambie algún archivo.
-const VERSION = 'dinoletras-1';
+const VERSION = 'dinoletras-2';
 const ARCHIVOS = [
   './', 'index.html', 'style.css', 'icono.svg', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/apple-touch-icon.png',

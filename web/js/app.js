@@ -21,6 +21,8 @@
     estrella: (w = 24, f = '#FFC93C') => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="${f}" stroke="#B38600" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
     huevo: (w = 26, f = '#B5E3F7', s = '#2B7BBF') => `<svg width="${w}" height="${w * 1.15}" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 2c-5 0-9 8-9 14a9 9 0 0 0 18 0C21 10 17 2 12 2z" fill="${f}" stroke="${s}" stroke-width="1.5"/></svg>`,
     casa: (w) => sv('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', w),
+    ampliar: (w) => sv('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', w),
+    reducir: (w) => sv('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', w),
   };
 
   // ---------- Escalado ----------
@@ -29,6 +31,35 @@
     stage.style.transform = `translate(${(innerWidth - 1280 * s) / 2}px, ${(innerHeight - 800 * s) / 2}px) scale(${s})`;
   }
   addEventListener('resize', ajustar); ajustar();
+
+  // ---------- Pantalla completa ----------
+  const de = document.documentElement;
+  const Completa = {
+    puede: !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
+    activa: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
+    async poner() {
+      try {
+        if (de.requestFullscreen) await de.requestFullscreen({ navigationUI: 'hide' });
+        else if (de.webkitRequestFullscreen) de.webkitRequestFullscreen();
+        // en celulares, dejarlo fijo en horizontal
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { });
+      } catch (e) { }
+    },
+    quitar() {
+      try { if (document.exitFullscreen) document.exitFullscreen().catch(() => { }); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (e) { }
+    },
+    alternar() { Completa.activa() ? Completa.quitar() : Completa.poner(); },
+    boton: () => Completa.puede ? `<button class="ico" data-completa aria-label="Pantalla completa">${Completa.activa() ? I.reducir(26) : I.ampliar(26)}</button>` : '',
+  };
+  const alCambiarCompleta = () => {
+    document.querySelectorAll('[data-completa]').forEach(b => { b.innerHTML = Completa.activa() ? I.reducir(26) : I.ampliar(26); b.setAttribute('aria-label', Completa.activa() ? 'Salir de pantalla completa' : 'Pantalla completa'); });
+    setTimeout(ajustar, 100);
+  };
+  document.addEventListener('fullscreenchange', alCambiarCompleta);
+  document.addEventListener('webkitfullscreenchange', alCambiarCompleta);
+  document.addEventListener('click', e => { if (e.target.closest('[data-completa]')) { Sfx.toque(); Completa.alternar(); } });
+  // F11 hace lo mismo en la PC; tecla F también
+  addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) Completa.alternar(); });
 
   // ---------- Ayudas ----------
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -132,9 +163,12 @@
         <h1 style="font:700 96px/1 Fredoka, sans-serif; color:#fff; letter-spacing:.01em">Dino<span style="color:#FFC93C">Letras</span></h1>
         <p style="font:400 26px Andika, sans-serif; color:#E3F5DA; margin-bottom:22px">Aprende a leer y escribir con Rexi</p>
         <button class="btn naranja grande" id="empezar">${I.play(32)} ¡Toca para jugar!</button>
-      </div>`;
+      </div>
+      <div style="position:absolute; right:28px; top:24px">${Completa.boton()}</div>`;
     p.querySelector('#empezar').onclick = () => {
       iniciado = true; Sfx.on = Estado.get().sonido !== false;
+      // en celulares y tablets se pone en pantalla completa al empezar
+      if (matchMedia('(pointer: coarse)').matches && !matchMedia('(display-mode: fullscreen)').matches && !Completa.activa()) Completa.poner();
       Sfx.rugido();
       if (pendiente) { const c = pendiente; pendiente = null; return pasar(c); }
       render();
@@ -188,6 +222,7 @@
         </div>
         <span class="pastilla">${I.estrella(26)} ${totalEstrellas}</span>
         <span class="pastilla">${I.huevo(22)} ${st.huevos.length} ${st.huevos.length === 1 ? 'huevo' : 'huevos'}</span>
+        ${Completa.boton()}
         <button class="ico ${st.sonido !== false ? 'azul' : ''}" id="sonido" aria-label="Efectos de sonido">${st.sonido !== false ? I.voz() : I.mudo()}</button>
         <button class="ico" id="papas" aria-label="Zona de papás y maestros">${I.candado(26)}</button>
       </header>
@@ -248,6 +283,7 @@
           <a class="ico" href="#" aria-label="Volver al mapa">${I.atras()}</a>
           <div class="tit"><span class="kick">MUNDO ${m.n} · ${m.lugar}</span><h1 class="titulo"></h1></div>
           <div class="barra" aria-label="Paso ${i + 1} de ${pasos.length}"><div style="width:${(i / pasos.length) * 100}%"></div></div>
+          ${Completa.boton()}
           <button class="ico azul" data-instr aria-label="Escuchar otra vez">${I.voz()}</button>
         </header>
         <main class="main"></main>`;
