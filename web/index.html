@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>DinoLetras</title>
+<meta name="description" content="Aprende a leer y escribir con Rexi">
+<meta name="theme-color" content="#2F7D3A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DinoLetras">
+<link rel="icon" href="icono.svg">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"></div>
+<div id="girar" role="alert">
+  <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+  Gira tu celular para jugar
+</div>
+<script src="js/silabas.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/pics.js"></script>
+<script src="js/data.js"></script>
+<script src="js/trace.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/app.js"></script>
+<script>
+  // En internet (https) se instala como app y funciona sin conexión. En la PC (127.0.0.1) no hace falta.
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
