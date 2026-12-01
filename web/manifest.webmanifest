@@ -1,7 +1,7 @@
 {
   "name": "DinoLetras",
   "short_name": "DinoLetras",
-  "description": "Aprende a leer y escribir con Rexi",
+  "description": "Aprende a leer, escribir y contar con Rexi",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

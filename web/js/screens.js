@@ -233,14 +233,38 @@
     ctx.instruccion('Toca las letras para escuchar cómo suenan. Descubre seis letras.');
   };
 
-  // ---------- Trazo ----------
+  // ---------- Trazo (letras, números, palabras y garabatos) ----------
+  // niveles: la ayuda se va quitando en rondas: con flechas → con puntitos → tú solito
+  const NIVEL = { flechas: 'Con flechas', puntos: 'Con puntitos', solo: '¡Tú solito!' };
+  const NIVEL_VOZ = { puntos: '¡Bien! Ahora con puntitos.', solo: '¡Muy bien! Ahora tú solito. Empieza en el punto verde.' };
+  function queEs(p) {
+    if (p.forma) return Trazo.FORMAS[p.forma].nombre;
+    const l = p.letra;
+    if (/^\d$/.test(l)) return `el número ${l}`;
+    if (l.length > 1) return `la palabra ${l}`;
+    return l !== l.toLowerCase() ? `la ${l} mayúscula` : `la letra ${l}`;
+  }
+  function decirLetra(l) {
+    const { VC, NOMBRE, LETRAS, silabasDe } = Datos;
+    if (/^\d$/.test(l) || l.length > 1) return Voz.decir(l);
+    const m = l.toLowerCase(), x = LETRAS.find(y => y.l === m);
+    const may = l !== m ? ' mayúscula' : '';
+    if (VC[m]) return Voz.decir(`${m}${may}. ${m}, de ${x.palabra}.`);
+    return Voz.decir(`${NOMBRE[m] || m}${may}. ${silabasDe(m).slice(0, 3).join(', ')}. ${x ? x.palabra : ''}.`);
+  }
+
   Pasos.trazo = (p, ctx) => {
-    const { I } = U(); const l = p.letra;
-    ctx.titulo(`Traza la letra ${l}`);
+    const { I, esc } = U(); const l = p.letra || '';
+    const forma = p.forma ? Trazo.FORMAS[p.forma] : null;
+    const niveles = p.niveles || ['flechas'];
+    let nv = 0;
+    const que = queEs(p);
+    ctx.titulo(`Traza ${que}`);
     ctx.main.style.gridTemplateColumns = '1fr 340px';
-    const tips = Trazo.TIPS[l] || ['Sigue los puntitos', 'No te salgas de la letra'];
-    const parecida = { d: 'b', b: 'd', p: 'q', q: 'p', m: 'n', n: 'm' }[l];
+    const tips = forma ? forma.tips : Trazo.TIPS[l] || (l.length > 1 ? ['Letra por letra, de izquierda a derecha', 'Sin salirte de la pauta'] : ['Sigue los puntitos', 'No te salgas de la letra']);
+    const parecida = { d: 'b', b: 'd', p: 'q', q: 'p', m: 'n', n: 'm', 6: '9', 9: '6' }[l];
     const colores = ['#FF8A3D', '#2B7BBF', '#2FA84F', '#8E5CC4'];
+    const conDibujo = p.pic && Pics.tiene(p.pic);
     ctx.main.innerHTML = `
       <section class="card" style="padding:16px; gap:10px">
         <div data-pizarra style="position:relative; width:820px; height:560px; margin:0 auto"></div>
@@ -252,60 +276,136 @@
           <button class="btn verde" data-revisar>${I.check(26)} ¡Listo!</button>
         </div>
       </section>
-      <aside style="display:flex; flex-direction:column; gap:20px">
-        <section class="card" style="padding:20px; gap:12px">
+      <aside style="display:flex; flex-direction:column; gap:18px; min-height:0">
+        ${forma ? '' : `<section class="card" style="padding:14px 18px; flex-direction:row; align-items:center; gap:14px">
+          ${conDibujo ? `<div style="width:80px; height:80px; flex:none">${Pics.pic(p.pic)}</div>` : `<span style="flex:none; min-width:64px; text-align:center; font:700 ${l.length > 1 ? 40 : 70}px/1 Andika, sans-serif; color:#C24A0E">${esc(l)}</span>`}
+          <button class="btn azul chico" style="flex:1" data-oir>${I.voz(22)} Escuchar</button>
+        </section>`}
+        <section class="card" style="padding:18px 20px; gap:12px">
+          ${niveles.length > 1 ? `<div class="fila" style="gap:6px; flex-wrap:wrap" data-rondas>${niveles.map((n, k) => `<span class="ronda" data-r="${k}">${NIVEL[n]}</span>`).join('')}</div>` : ''}
           <h2 style="font:700 22px Fredoka, sans-serif">Mira cómo se hace</h2>
           <ol style="margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:10px; font:400 20px/1.3 Andika, sans-serif">
             ${tips.map((t, k) => `<li class="fila" data-tip="${k}" style="gap:10px; border-radius:14px; padding:4px 6px; margin:-4px -6px; transition:background .2s"><span class="centro" style="flex:none; width:34px; height:34px; border-radius:50%; background:${k ? '#2B7BBF' : '#2FA84F'}; color:#fff; font:700 18px Fredoka, sans-serif">${k + 1}</span>${t}</li>`).join('')}
           </ol>
           <button class="btn azul chico" data-demo>${I.play(22)} Ver cómo</button>
         </section>
-        ${parecida ? `<section class="card" style="padding:20px; gap:10px">
+        ${parecida ? `<section class="card" style="padding:18px 20px; gap:10px">
           <h2 style="font:700 22px Fredoka, sans-serif">No la confundas</h2>
-          <div class="fila"><span class="centro" style="flex:1; height:80px; border-radius:18px; background:#FFF6D6; font:700 60px Andika, sans-serif; color:#C24A0E">${l}</span><span class="centro" style="flex:1; height:80px; border-radius:18px; background:#F3F3EE; font:700 60px Andika, sans-serif; color:#6B7A70">${parecida}</span></div>
+          <div class="fila"><span class="centro" style="flex:1; height:76px; border-radius:18px; background:#FFF6D6; font:700 58px Andika, sans-serif; color:#C24A0E">${l}</span><span class="centro" style="flex:1; height:76px; border-radius:18px; background:#F3F3EE; font:700 58px Andika, sans-serif; color:#6B7A70">${parecida}</span></div>
         </section>` : ''}
-        <div class="empuja">${rexiDice('Empieza en el punto verde y sigue la flecha.', { w: 120, color: '#4FA3E0' })}</div>
+        ${forma || (!parecida && niveles.length === 1) ? `<div class="empuja">${rexiDice('Empieza en el punto verde y sigue la flecha.', { w: 120, color: '#4FA3E0' })}</div>` : ''}
       </aside>`;
     const marcarTip = k => ctx.main.querySelectorAll('[data-tip]').forEach(li => li.style.background = +li.dataset.tip === k ? '#FFF6D6' : '');
-    const piz = Trazo.montar(ctx.main.querySelector('[data-pizarra]'), l, { onPaso: marcarTip });
+    const cont = ctx.main.querySelector('[data-pizarra]');
+    let piz, color = colores[0];
+    function montar() {
+      piz = Trazo.montar(cont, l, { onPaso: marcarTip, nivel: niveles[nv], tam: p.tam, forma: p.forma, color });
+      ctx.main.querySelectorAll('[data-r]').forEach(e => { const k = +e.dataset.r; e.className = 'ronda' + (k < nv ? ' hecha' : k === nv ? ' ahora' : ''); });
+    }
+    montar();
     const btnDemo = ctx.main.querySelector('[data-demo]');
     async function ensenar(primera) {
       btnDemo.disabled = true;
       piz.borrar();
-      await Voz.decir(primera ? `Mira cómo se traza la letra ${l}.` : `Mira otra vez.`);
+      await Voz.decir(primera ? `Mira cómo se traza ${que}.` : `Mira otra vez.`);
       if (!ctx.vivo()) return;
       const completa = await piz.demo(tips);
       if (!ctx.vivo()) return;
       btnDemo.disabled = false;
-      if (completa) Voz.decir('Ahora tú. Empieza en el punto verde y traza la letra con tu crayón.', { encadenar: true });
+      if (completa) Voz.decir(forma ? 'Ahora tú. Empieza en el punto verde.' : 'Ahora tú. Empieza en el punto verde y traza con tu crayón.', { encadenar: true });
     }
     let intentos = 0, hecho = false;
     ctx.main.querySelectorAll('[data-color]').forEach(b => b.onclick = () => {
-      piz.setColor(b.dataset.color); Sfx.toque();
+      color = b.dataset.color; piz.setColor(color); Sfx.toque();
       ctx.main.querySelectorAll('[data-color]').forEach(x => x.style.boxShadow = x === b ? '0 0 0 4px #1E3A2B' : '');
     });
+    const oir = ctx.main.querySelector('[data-oir]'); if (oir) oir.onclick = () => decirLetra(l);
     ctx.main.querySelector('[data-borrar]').onclick = () => { piz.borrar(); Sfx.toque(); };
     btnDemo.onclick = () => ensenar(false);
     ctx.main.querySelector('[data-revisar]').onclick = async () => {
       if (hecho) return;
       if (piz.demostrando) { piz.parar(); btnDemo.disabled = false; }
       const r = piz.revisar();
-      if (r.vacio) { Voz.decir('Primero traza la letra con tu dedo.'); return; }
+      if (r.vacio) { Voz.decir(forma ? 'Primero traza con tu dedo.' : 'Primero traza con tu dedo.'); return; }
       const ok = r.ok || (intentos >= 2 && r.cobertura >= 0.45 && r.precision >= 0.6);
       if (ok) {
+        if (nv < niveles.length - 1) {
+          nv++; intentos = 0;
+          Sfx.bien(); U().pop(`${I.estrella(48)} ¡Bien!`, 1000);
+          ctx.barra(nv / niveles.length);
+          await espera(900); if (!ctx.vivo()) return;
+          montar();
+          Voz.decir(NIVEL_VOZ[niveles[nv]] || '¡Otra vez!');
+          return;
+        }
         hecho = true; U().confeti(50);
         await U().alabar();
         ctx.listo(300);
       } else {
         intentos++; ctx.error();
-        await U().animo(r.cobertura < 0.62 ? 'Te faltó un pedacito de la letra.' : 'Trata de no salirte.');
+        await U().animo(r.cobertura < 0.62 ? 'Te faltó un pedacito.' : 'Trata de no salirte.');
         if (!ctx.vivo()) return;
         // al segundo error, Rexi vuelve a enseñar cómo se hace
         if (intentos === 2) ensenar(false); else piz.borrar();
       }
     };
-    ctx.instruccion(`Traza la letra ${l}. ${tips.join('. ')}.`, false);
+    ctx.instruccion(`Traza ${que}. ${tips.join('. ')}.`, false);
     setTimeout(() => ctx.vivo() && ensenar(true), 450);
+  };
+
+  // ---------- Dictado: escucha la palabra y escribe la letra con la que empieza ----------
+  Pasos.dictado = (p, ctx) => {
+    const { I, esc } = U(); const l = p.letra;
+    ctx.titulo('¿Con qué letra empieza?');
+    ctx.main.style.gridTemplateColumns = '316px 1fr';
+    const conDibujo = p.pic && Pics.tiene(p.pic);
+    ctx.main.innerHTML = `
+      <section class="card" style="align-items:center; gap:20px; padding:24px 18px">
+        ${conDibujo
+        ? `<button data-oir style="width:210px; height:190px" aria-label="Escuchar la palabra">${Pics.pic(p.pic)}</button>`
+        : `<button class="centro" data-oir style="width:180px; height:180px; border-radius:50%; background:#2B7BBF; color:#fff; box-shadow:0 8px 0 #1C5A8F" aria-label="Escuchar la palabra">${I.voz(90)}</button>`}
+        <p style="font:700 46px/1.2 Andika, sans-serif; white-space:nowrap"><span class="hueco" data-hueco style="min-width:80px">${esc(l)}</span>${esc(p.palabra.slice(1))}</p>
+        <button class="btn azul" data-oir2>${I.voz(26)} Escuchar</button>
+        <p class="sub empuja" style="text-align:center; font-size:18px">Escucha la palabra y escribe en la pizarra la letra con la que empieza.</p>
+      </section>
+      <section class="card" style="padding:16px; gap:10px">
+        <div data-pizarra style="position:relative; width:820px; height:560px; margin:0 auto"></div>
+        <div class="fila" style="padding:0 8px">
+          <button class="btn amarillo chico" data-pista>Pista</button>
+          <span style="flex:1"></span>
+          <button class="btn blanco chico" data-borrar>${I.borrar(22)} Borrar</button>
+          <button class="btn verde" data-revisar>${I.check(26)} ¡Revisar!</button>
+        </div>
+      </section>`;
+    const $ = s => ctx.main.querySelector(s);
+    const cont = $('[data-pizarra]');
+    let piz, nivel = 'solo', intentos = 0, hecho = false;
+    const montar = () => { piz = Trazo.montar(cont, l, { nivel }); };
+    montar();
+    const decir = () => Voz.decir(p.palabra, { lento: true });
+    $('[data-oir]').onclick = decir; $('[data-oir2]').onclick = decir;
+    const pista = () => { if (nivel === 'puntos') return; nivel = 'puntos'; montar(); $('[data-pista]').disabled = true; };
+    $('[data-pista]').onclick = () => { pista(); Voz.decir('Sigue los puntitos.'); };
+    $('[data-borrar]').onclick = () => { piz.borrar(); Sfx.toque(); };
+    $('[data-revisar]').onclick = async () => {
+      if (hecho) return;
+      const r = piz.revisar();
+      if (r.vacio) { Voz.decir('Primero escribe la letra con tu dedo.'); return; }
+      if (r.ok || (intentos >= 2 && r.cobertura >= 0.45 && r.precision >= 0.6)) {
+        hecho = true;
+        $('[data-hueco]').classList.add('lleno'); Sfx.bien();
+        await Voz.decir(`${l}, de ${p.palabra}.`);
+        if (!ctx.vivo()) return;
+        U().confeti(40); await U().alabar(); ctx.listo(200);
+      } else {
+        intentos++; ctx.error();
+        await U().animo();
+        if (!ctx.vivo()) return;
+        if (nivel === 'solo') { pista(); Voz.decir(`Te ayudo con puntitos. ${p.palabra} empieza con la ${Datos.NOMBRE[l] || l}.`); }
+        else piz.borrar();
+      }
+    };
+    ctx.instruccion(`Escucha: ${p.palabra}. ¿Con qué letra empieza? Escríbela en la pizarra.`);
   };
 
   // ---------- Frase corta: leer ----------

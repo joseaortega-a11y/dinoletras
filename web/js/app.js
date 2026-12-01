@@ -1,7 +1,8 @@
 // Núcleo: escalado, navegación, mapa, premio y zona de papás.
 (function () {
   const stage = document.getElementById('stage');
-  const { MUNDOS } = Datos;
+  const { MUNDOS, ISLAS, TODOS, islaDe } = Datos;
+  const LUGAR_ISLA = { letras: 'ISLA DE LAS LETRAS', trazos: 'ISLA DE LOS TRAZOS', numeros: 'ISLA DE LOS NÚMEROS' };
 
   // ---------- Iconos ----------
   const sv = (d, w = 28, extra = '') => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -151,7 +152,8 @@
     if (h[0] === 'm' && h[1]) return correr(h[1], +h[2] || 0);
     if (h[0] === 'premio') return premio(h[1], +h[2] || 3);
     if (h[0] === 'papas') return papas();
-    return mapa();
+    if (h[0] === 'i' && h[1]) return mapa(h[1]);
+    return islas();
   }
 
   // ---------- Inicio (toque para activar voz y sonido) ----------
@@ -161,7 +163,7 @@
       <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px">
         <div class="flota" style="width:340px; height:340px">${Pics.rexi()}</div>
         <h1 style="font:700 96px/1 Fredoka, sans-serif; color:#fff; letter-spacing:.01em">Dino<span style="color:#FFC93C">Letras</span></h1>
-        <p style="font:400 26px Andika, sans-serif; color:#E3F5DA; margin-bottom:22px">Aprende a leer y escribir con Rexi</p>
+        <p style="font:400 26px Andika, sans-serif; color:#E3F5DA; margin-bottom:22px">Aprende a leer, escribir y contar con Rexi</p>
         <button class="btn naranja grande" id="empezar">${I.play(32)} ¡Toca para jugar!</button>
       </div>
       <div style="position:absolute; right:28px; top:24px">${Completa.boton()}</div>`;
@@ -194,19 +196,90 @@
     return `<span style="font:700 ${m.icono.length > 3 ? 24 : 30}px Andika, sans-serif">${m.icono}</span>`;
   }
 
-  function mapa() {
+  // Cabecera con el nombre, estrellas, huevos y botones (islas y mapas)
+  function cabecera(st, volver) {
+    const totalEstrellas = Object.values(st.estrellas).reduce((a, b) => a + b, 0);
+    return `
+      <header class="hdr" style="padding-bottom:8px">
+        ${volver ? `<a class="ico" href="#" aria-label="Volver a las islas">${I.casa()}</a>` : ''}
+        <div class="fila" style="flex:1">
+          <div style="width:56px; height:56px; border-radius:18px; background:#FFC93C; display:flex; align-items:center; justify-content:center; font:700 26px Fredoka, sans-serif">${esc((st.nombre || 'R')[0].toUpperCase())}</div>
+          <div style="display:flex; flex-direction:column"><span class="kick">${volver || 'EXPLORADOR'}</span><span style="font:700 26px Fredoka, sans-serif">${esc(st.nombre || 'Sin nombre')}</span></div>
+        </div>
+        <span class="pastilla">${I.estrella(26)} ${totalEstrellas}</span>
+        <span class="pastilla">${I.huevo(22)} ${st.huevos.length} ${st.huevos.length === 1 ? 'huevo' : 'huevos'}</span>
+        ${Completa.boton()}
+        <button class="ico ${st.sonido !== false ? 'azul' : ''}" id="sonido" aria-label="Efectos de sonido">${st.sonido !== false ? I.voz() : I.mudo()}</button>
+        <button class="ico" id="papas" aria-label="Zona de papás y maestros">${I.candado(26)}</button>
+      </header>`;
+  }
+  function botonesCabecera(p, st, rehacer) {
+    p.querySelector('#sonido').onclick = () => { Estado.set({ sonido: st.sonido === false }); Sfx.on = Estado.get().sonido; rehacer(); };
+    p.querySelector('#papas').onclick = () => ir('#papas');
+  }
+
+  // ---------- Las tres islas ----------
+  const ARTE = {
+    letras: `<span style="font:700 112px/1 Andika, sans-serif; color:#fff; letter-spacing:.02em">abc</span>`,
+    trazos: `<svg width="200" height="160" viewBox="0 0 200 160" aria-hidden="true"><path d="M30 130 V50 M30 70 C30 30 90 30 90 70 V130 M90 70 C90 30 150 30 150 70 V130" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 26"/><g transform="translate(150 96) rotate(-35)"><rect x="-10" y="-80" width="20" height="64" rx="4" fill="#2B7BBF"/><rect x="-10" y="-54" width="20" height="10" fill="#1C5A8F"/><path d="M-10 -16 L0 6 L10 -16 Z" fill="#F2D6A2"/><path d="M-3 -2 L0 6 L3 -2 Z" fill="#2B7BBF"/></g><circle cx="30" cy="50" r="13" fill="#2FA84F" stroke="#fff" stroke-width="4"/></svg>`,
+    numeros: `<span style="font:700 96px/1 Andika, sans-serif; color:#fff">1+2</span>`,
+  };
+  let ultimoSaludoIslas = '';
+  function islas() {
     const st = Estado.get();
     const p = pantalla('', { bg: '#F3F8EA', borde: '#D5E5C6', kick: '#4A6553' });
-    const sig = Estado.siguiente();
-    const totalEstrellas = Object.values(st.estrellas).reduce((a, b) => a + b, 0);
-    const ms = MUNDOS[sig];
     const saludo = st.nombre ? `¡Hola, ${st.nombre}!` : '¡Hola! Soy Rexi.';
-    const terminado = MUNDOS.every(m => st.estrellas[m.id]);
-    const msg = terminado ? '¡Terminaste todos los mundos! Puedes jugar otra vez para ganar más estrellas.' : `Hoy vamos al ${ms.lugar.toLowerCase().replace(/^./, c => c.toUpperCase())}.`;
+    const msg = '¿Qué quieres hacer hoy? Leer, escribir o contar.';
+    const tarjetas = ISLAS.map(is => {
+      const hechos = is.mundos.filter(m => st.estrellas[m.id]).length;
+      const est = is.mundos.reduce((a, m) => a + (st.estrellas[m.id] || 0), 0);
+      return `<a class="isla" href="#i/${is.id}" style="--sombra:${is.sombra}" aria-label="${is.nombre}: ${is.verbo}">
+        <span class="arte" style="background:${is.color}">${ARTE[is.id]}</span>
+        <h2>${is.nombre}</h2>
+        <span class="verbo">${is.verbo}</span>
+        <span class="fila" style="gap:14px; font:700 19px Fredoka, sans-serif; color:#4A6553"><span class="fila" style="gap:4px">${I.estrella(22)} ${est}</span><span>${hechos} de ${is.mundos.length} mundos</span></span>
+        <span class="btn naranja" style="margin-top:auto; width:100%">${I.play(26)} Jugar</span>
+      </a>`;
+    }).join('');
+    p.innerHTML = `
+      ${cabecera(st)}
+      <div style="display:flex; gap:24px; padding:8px 32px 32px; flex:1; min-height:0">
+        <aside style="width:270px; display:flex; flex-direction:column; justify-content:flex-end; gap:12px">
+          <div class="burbuja">
+            <p style="font:700 28px/1.25 Andika, sans-serif">${esc(saludo)}</p>
+            <p style="margin-top:8px; font:400 22px/1.35 Andika, sans-serif; color:#4A6553">${msg}</p>
+            <button class="btn azul chico" id="oirRexi" style="margin-top:14px">${I.voz(22)} Escuchar</button>
+            <div style="position:absolute; bottom:-18px; left:100px; border-left:18px solid transparent; border-right:18px solid transparent; border-top:20px solid #fff"></div>
+          </div>
+          <div class="flota" style="width:250px; height:250px; align-self:center">${Pics.rexi()}</div>
+        </aside>
+        <section aria-label="Islas" style="flex:1; display:flex; gap:22px; min-width:0">${tarjetas}</section>
+      </div>`;
+    const decirMsg = () => Voz.decir(saludo + ' ' + msg);
+    p.querySelector('#oirRexi').onclick = decirMsg;
+    botonesCabecera(p, st, islas);
+    if (ultimoSaludoIslas !== saludo) {
+      ultimoSaludoIslas = saludo;
+      setTimeout(() => { if (stage.contains(p)) decirMsg(); }, 400);
+    }
+  }
 
-    const nodos = MUNDOS.map((m, i) => {
-      const [x, y] = POS[i];
-      const abierto = Estado.abierto(i), est = st.estrellas[m.id] || 0, actual = i === sig && !terminado;
+  function mapa(islaId) {
+    const isla = ISLAS.find(x => x.id === islaId);
+    if (!isla) return ir('#');
+    const MS = isla.mundos;
+    const pos = POS.slice(0, MS.length);
+    const st = Estado.get();
+    const p = pantalla('', { bg: '#F3F8EA', borde: '#D5E5C6', kick: '#4A6553' });
+    const sig = Estado.siguiente(isla.id);
+    const ms = MS[sig];
+    const saludo = st.nombre ? `¡Hola, ${st.nombre}!` : '¡Hola! Soy Rexi.';
+    const terminado = MS.every(m => st.estrellas[m.id]);
+    const msg = terminado ? '¡Terminaste todos los mundos de esta isla! Puedes jugar otra vez para ganar más estrellas.' : `Hoy jugamos en: ${ms.lugar.toLowerCase().replace(/^./, c => c.toUpperCase())}.`;
+
+    const nodos = MS.map((m, i) => {
+      const [x, y] = pos[i];
+      const abierto = Estado.abierto(m.id), est = st.estrellas[m.id] || 0, actual = i === sig && !terminado;
       if (!abierto) return `<button class="nodo cerrado" data-cerrado="${i}" style="left:${x}px; top:${y - 40}px" aria-label="${m.nombre}, bloqueado"><span class="bola">${I.candado(30)}</span><span class="nom">${m.nombre}</span></button>`;
       const estrellas = est ? `<span style="display:flex; gap:2px">${[1, 2, 3].map(k => I.estrella(20, k <= est ? '#FFC93C' : '#fff')).join('')}</span>` : '';
       return `<a class="nodo ${actual ? 'actual' : ''}" href="#m/${m.id}" style="left:${x}px; top:${y - (actual ? 54 : 46)}px" aria-label="Mundo ${m.n}, ${m.nombre}">
@@ -215,17 +288,7 @@
     }).join('');
 
     p.innerHTML = `
-      <header class="hdr" style="padding-bottom:8px">
-        <div class="fila" style="flex:1">
-          <div style="width:56px; height:56px; border-radius:18px; background:#FFC93C; display:flex; align-items:center; justify-content:center; font:700 26px Fredoka, sans-serif">${esc((st.nombre || 'R')[0].toUpperCase())}</div>
-          <div style="display:flex; flex-direction:column"><span class="kick">EXPLORADOR</span><span style="font:700 26px Fredoka, sans-serif">${esc(st.nombre || 'Sin nombre')}</span></div>
-        </div>
-        <span class="pastilla">${I.estrella(26)} ${totalEstrellas}</span>
-        <span class="pastilla">${I.huevo(22)} ${st.huevos.length} ${st.huevos.length === 1 ? 'huevo' : 'huevos'}</span>
-        ${Completa.boton()}
-        <button class="ico ${st.sonido !== false ? 'azul' : ''}" id="sonido" aria-label="Efectos de sonido">${st.sonido !== false ? I.voz() : I.mudo()}</button>
-        <button class="ico" id="papas" aria-label="Zona de papás y maestros">${I.candado(26)}</button>
-      </header>
+      ${cabecera(st, LUGAR_ISLA[isla.id])}
       <div style="display:flex; gap:24px; padding:8px 32px 28px; flex:1; min-height:0">
         <aside style="width:300px; display:flex; flex-direction:column; justify-content:flex-end; gap:12px">
           <div class="burbuja">
@@ -239,12 +302,12 @@
         </aside>
         <section aria-label="Mapa de mundos" style="flex:1; border-radius:36px; background:#9FD8F2; position:relative; overflow:hidden">
           <svg width="880" height="660" viewBox="0 0 880 660" style="position:absolute; left:0; top:0" aria-hidden="true">
-            <path d="M60 580 C10 480 50 360 130 300 C170 190 250 60 400 40 C540 20 680 40 790 110 C870 170 880 320 830 420 C790 520 700 620 560 630 C400 645 140 660 60 580 Z" fill="#8ED07F"/>
-            <path d="M100 560 C60 470 100 380 170 330 C210 230 280 100 410 82 C530 66 650 86 750 140 C820 190 840 310 790 400 C760 480 680 580 550 590 C400 605 170 620 100 560 Z" fill="#A7DE8F"/>
+            <path d="M60 580 C10 480 50 360 130 300 C170 190 250 60 400 40 C540 20 680 40 790 110 C870 170 880 320 830 420 C790 520 700 620 560 630 C400 645 140 660 60 580 Z" fill="${isla.tierra[0]}"/>
+            <path d="M100 560 C60 470 100 380 170 330 C210 230 280 100 410 82 C530 66 650 86 750 140 C820 190 840 310 790 400 C760 480 680 580 550 590 C400 605 170 620 100 560 Z" fill="${isla.tierra[1]}"/>
             <polygon points="120,330 190,200 260,330" fill="#B96A3C"/><polygon points="177,225 190,200 203,225" fill="#FF8A3D"/>
             <circle cx="186" cy="182" r="12" fill="#e2e2e2"/><circle cx="202" cy="160" r="16" fill="#ececec"/>
-            <path d="${curva(POS)}" stroke="#E9D3A1" stroke-width="30" fill="none" stroke-linecap="round"/>
-            <path d="${curva(POS)}" stroke="#fff" stroke-width="4" stroke-dasharray="2 14" fill="none" stroke-linecap="round"/>
+            <path d="${curva(pos)}" stroke="#E9D3A1" stroke-width="30" fill="none" stroke-linecap="round"/>
+            <path d="${curva(pos)}" stroke="#fff" stroke-width="4" stroke-dasharray="2 14" fill="none" stroke-linecap="round"/>
             <g fill="#2F7D3A"><circle cx="790" cy="470" r="26"/><circle cx="818" cy="448" r="20"/><circle cx="470" cy="590" r="20"/><circle cx="505" cy="578" r="16"/><circle cx="300" cy="300" r="18"/></g>
           </svg>
           ${nodos}
@@ -252,11 +315,11 @@
       </div>`;
     const decirMsg = () => Voz.decir(saludo + ' ' + msg);
     p.querySelector('#oirRexi').onclick = decirMsg;
-    p.querySelector('#sonido').onclick = () => { Estado.set({ sonido: st.sonido === false }); Sfx.on = Estado.get().sonido; mapa(); };
+    p.querySelector('#sonido').onclick = () => { Estado.set({ sonido: st.sonido === false }); Sfx.on = Estado.get().sonido; mapa(islaId); };
     p.querySelector('#papas').onclick = () => ir('#papas');
     p.querySelectorAll('[data-cerrado]').forEach(b => b.onclick = () => {
       const i = +b.dataset.cerrado; Sfx.mal(); sacudir(b);
-      Voz.decir(`Este mundo está cerrado. Primero termina ${MUNDOS[i - 1].nombre}.`);
+      Voz.decir(`Este mundo está cerrado. Primero termina ${MS[i - 1].nombre}.`);
     });
     // Rexi saluda solo la primera vez o cuando hay algo nuevo que decir (no cada vez que se vuelve al mapa)
     if (ultimoSaludo !== saludo + msg) {
@@ -268,10 +331,10 @@
 
   // ---------- Correr un mundo ----------
   function correr(id, desde) {
-    const idx = MUNDOS.findIndex(m => m.id === id);
-    const m = MUNDOS[idx];
+    const m = TODOS.find(x => x.id === id);
     if (!m) return ir('#');
-    if (!Estado.abierto(idx)) return ir('#');
+    const isla = islaDe(m.id);
+    if (!Estado.abierto(m.id)) return ir('#i/' + isla.id);
     const pasos = m.pasos();
     let i = Math.min(desde, pasos.length - 1), errores = 0;
 
@@ -280,7 +343,7 @@
       const p = pantalla(m.oscuro ? 'oscuro' : '', m.tema);
       p.innerHTML = `
         <header class="hdr">
-          <a class="ico" href="#" aria-label="Volver al mapa">${I.atras()}</a>
+          <a class="ico" href="#i/${isla.id}" aria-label="Volver al mapa">${I.atras()}</a>
           <div class="tit"><span class="kick">MUNDO ${m.n} · ${m.lugar}</span><h1 class="titulo"></h1></div>
           <div class="barra" aria-label="Paso ${i + 1} de ${pasos.length}"><div style="width:${(i / pasos.length) * 100}%"></div></div>
           ${Completa.boton()}
@@ -324,12 +387,13 @@
 
   // ---------- Premio ----------
   function premio(id, est) {
-    const m = MUNDOS.find(x => x.id === id) || MUNDOS[0];
+    const m = TODOS.find(x => x.id === id) || MUNDOS[0];
+    const MS = islaDe(m.id).mundos, islaId = islaDe(m.id).id;
     const st = Estado.get();
     const p = pantalla('', { bg: '#2F7D3A', borde: '#1F5A28', kick: '#2F6B3A' });
-    const sigI = MUNDOS.indexOf(m) + 1;
-    const sig = MUNDOS[sigI];
-    const nido = MUNDOS.map(x => st.huevos.includes(x.id)
+    const sigI = MS.indexOf(m) + 1;
+    const sig = MS[sigI];
+    const nido = MS.map(x => st.huevos.includes(x.id)
       ? `<span class="centro" style="height:62px; border-radius:16px; background:#F3F8EA; ${x.id === m.id ? 'box-shadow:0 0 0 3px #FFC93C' : ''}" title="${x.nombre}">${I.huevo(28, x.huevo, '#1E3A2B')}</span>`
       : `<span style="height:62px; border-radius:16px; border:3px dashed #CFDAB8"></span>`).join('');
     p.innerHTML = `
@@ -344,11 +408,11 @@
             <div style="display:flex; gap:10px; align-items:flex-end" aria-label="${est} de 3 estrellas">${[1, 2, 3].map(k => `<span class="salta" style="animation-delay:${k * .25}s">${I.estrella(k === 2 ? 84 : 72, k <= est ? '#FFC93C' : '#EEF3E2')}</span>`).join('')}</div>
             <p class="sub" style="font-size:24px">Ganaste un huevo para tu nido. ${est < 3 ? 'Juega otra vez para ganar las 3 estrellas.' : '¡Ganaste las 3 estrellas!'}</p>
             <div><h2 style="font:700 20px Fredoka, sans-serif; margin-bottom:10px">Mi nido de huevos</h2>
-              <div style="display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:8px">${nido}</div></div>
+              <div style="display:grid; grid-template-columns:repeat(${MS.length}, minmax(0, 1fr)); gap:8px">${nido}</div></div>
             <div class="fila" style="margin-top:6px">
-              ${sig ? `<a class="btn naranja grande" style="flex:2; font-size:24px; padding:0 18px" href="#m/${sig.id}">Siguiente mundo ${I.sig(24)}</a>` : `<a class="btn naranja grande" style="flex:2" href="#">Volver al mapa</a>`}
+              ${sig ? `<a class="btn naranja grande" style="flex:2; font-size:24px; padding:0 18px" href="#m/${sig.id}">Siguiente mundo ${I.sig(24)}</a>` : `<a class="btn naranja grande" style="flex:2" href="#i/${islaId}">Volver al mapa</a>`}
               <a class="btn blanco grande" style="flex:1; font-size:22px; padding:0 16px" href="#m/${m.id}">Repetir</a>
-              <a class="ico" href="#" aria-label="Mapa">${I.casa()}</a>
+              <a class="ico" href="#i/${islaId}" aria-label="Mapa">${I.casa()}</a>
             </div>
           </div>
         </section>
@@ -381,7 +445,7 @@
     const st = Estado.get();
     const p = pantalla('', { bg: '#F3F8EA', borde: '#D5E5C6', kick: '#4A6553' });
     const voces = Voz.voces();
-    const filas = MUNDOS.map(m => `<div class="fila" style="justify-content:space-between; font:400 19px Andika, sans-serif"><span>${m.n}. ${m.nombre}</span><span>${st.estrellas[m.id] ? [1, 2, 3].map(k => I.estrella(18, k <= st.estrellas[m.id] ? '#FFC93C' : '#fff')).join('') : '<span style="color:#6B7A70">sin jugar</span>'}</span></div>`).join('');
+    const filas = ISLAS.map(is => `<p style="font:700 18px Fredoka, sans-serif; margin-top:6px">Isla de ${is.id === "letras" ? "las" : "los"} ${is.nombre}</p>` + is.mundos.map(m => `<div class="fila" style="justify-content:space-between; font:400 17px Andika, sans-serif"><span>${m.n}. ${m.nombre}</span><span>${st.estrellas[m.id] ? [1, 2, 3].map(k => I.estrella(16, k <= st.estrellas[m.id] ? "#FFC93C" : "#fff")).join("") : "<span style=\"color:#6B7A70\">sin jugar</span>"}</span></div>`).join("")).join("");
     p.innerHTML = `
       <header class="hdr"><a class="ico" href="#" aria-label="Volver al mapa">${I.atras()}</a>
         <div class="tit"><span class="kick">SOLO PARA ADULTOS</span><h1 class="titulo">Ajustes y progreso</h1></div>
@@ -399,7 +463,7 @@
         </section>
         <section class="card">
           <p class="h2">Progreso</p>
-          ${filas}
+          <div style="flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:4px; padding-right:6px">${filas}</div>
           <label class="fila" style="font:600 18px Fredoka, sans-serif; margin-top:8px"><input type="checkbox" id="todo" ${st.todo ? 'checked' : ''} style="width:26px; height:26px"> Abrir todos los mundos</label>
           <div class="fila empuja"><button class="btn rojo chico" id="borrar">Borrar progreso</button><span id="conf" class="sub" style="font-size:16px"></span></div>
         </section>

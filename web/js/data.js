@@ -159,6 +159,120 @@
     },
   ];
 
+  // ---------- Isla de los Trazos (grafía) ----------
+  const N3 = ['flechas', 'puntos', 'solo'], N2 = ['flechas', 'puntos'];
+  // palabra para el dictado de cada letra (y su dibujo, si hay)
+  const DICTA = {
+    m: ['mamá'], p: ['pato'], s: ['sol', 'sol'], l: ['luna', 'luna'], t: ['tren', 'tren'],
+    n: ['nido', 'nido'], d: ['dino', 'dino'], b: ['ballena'], c: ['casa'], f: ['flor', 'flor'], r: ['rana'],
+  };
+  const dictados = (ls, n = 3) => mezclar([...ls]).slice(0, n).map(l => ({ tipo: 'dictado', letra: l, palabra: DICTA[l][0], pic: DICTA[l][1] }));
+  const TRAZOS = [
+    {
+      id: 't-garabatos', n: 1, nombre: 'Garabatos', lugar: 'PLAYA DE LOS GARABATOS', icono: 'lapiz', color: '#4FA3E0', sombra: '#2B7BBF', texto: '#fff',
+      tema: { bg: '#E8F4FB', borde: '#C2DDEE', kick: '#1C5A8F' }, huevo: '#4FA3E0',
+      pasos: () => ['lluvia', 'camino', 'rampa', 'montanas', 'olas', 'huevos', 'resorte'].map(f => ({ tipo: 'trazo', forma: f })),
+    },
+    {
+      id: 't-vocales', n: 2, nombre: 'Vocales', lugar: 'CUEVA DE LAS VOCALES', icono: 'aeiou', color: '#E5533D', sombra: '#A8382A', texto: '#fff',
+      tema: { bg: '#FFF1E4', borde: '#EBCDB1', kick: '#7A4A2A' }, huevo: '#E5533D',
+      pasos: () => [...'aeiou'].map(l => ({ tipo: 'trazo', letra: l, niveles: N3 })),
+    },
+    {
+      id: 't-primeras', n: 3, nombre: 'Primeras letras', lugar: 'BOSQUE DE LA M, P, S, L Y T', icono: 'mps', color: '#FF8A3D', sombra: '#C9601C', texto: '#1E3A2B',
+      tema: { bg: '#FFF6D6', borde: '#E8D79A', kick: '#7A5A00' }, huevo: '#FF8A3D',
+      pasos: () => [...[...'mpslt'].map(l => ({ tipo: 'trazo', letra: l, niveles: N3 })), ...dictados('mpslt')],
+    },
+    {
+      id: 't-mas', n: 4, nombre: 'Más letras', lugar: 'RÍO DE LAS LETRAS', icono: 'nbr', color: '#2FA84F', sombra: '#1F7A37', texto: '#fff',
+      tema: { bg: '#E8F5DD', borde: '#C9DDB8', kick: '#2F6B3A' }, huevo: '#2FA84F',
+      pasos: () => [...[...'ndbcfr'].map(l => ({ tipo: 'trazo', letra: l, niveles: N3 })), ...dictados('ndbcfr')],
+    },
+    {
+      id: 't-mayus', n: 5, nombre: 'Mayúsculas', lugar: 'MONTAÑA DE LAS MAYÚSCULAS', icono: 'ABC', color: '#8E5CC4', sombra: '#6A3C9E', texto: '#fff',
+      tema: { bg: '#F1EDFA', borde: '#D6CCEB', kick: '#5B3E8C' }, huevo: '#8E5CC4',
+      pasos: () => [...'AEIOULTMP'].map(l => ({ tipo: 'trazo', letra: l, niveles: N2 })),
+    },
+    {
+      id: 't-palabras', n: 6, nombre: 'Palabras', lugar: 'NIDO DE LAS PALABRAS', icono: 'sol', color: '#1F8A78', sombra: '#14614F', texto: '#fff',
+      tema: { bg: '#DDF2EE', borde: '#B3DCD4', kick: '#1F6B5E' }, huevo: '#1F8A78',
+      pasos: () => ['sol', 'oso', 'uva', 'luna', 'nido', 'flor'].map(w => ({ tipo: 'trazo', letra: w, tam: 230, niveles: N2, pic: w })),
+    },
+  ];
+
+  // ---------- Isla de los Números ----------
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const azar = a => a[Math.floor(Math.random() * a.length)];
+  const OBJ = ['huevo', 'estrella', 'flor', 'fresa', 'globo', 'hoja'];
+  function sumaCol(llevar) {
+    if (llevar) { const aU = rnd(3, 9); return { op: '+', a: rnd(1, 4) * 10 + aU, b: rnd(1, 3) * 10 + rnd(10 - aU, 9) }; }
+    const aU = rnd(1, 8), aD = rnd(1, 4);
+    return { op: '+', a: aD * 10 + aU, b: rnd(1, Math.min(4, 8 - aD)) * 10 + rnd(0, 9 - aU) };
+  }
+  function restaCol(prestar) {
+    const aD = rnd(3, 7);
+    if (prestar) { const aU = rnd(0, 6); return { op: '−', a: aD * 10 + aU, b: rnd(1, aD - 2) * 10 + rnd(aU + 1, 9) }; }
+    const aU = rnd(3, 9);
+    return { op: '−', a: aD * 10 + aU, b: rnd(1, aD - 1) * 10 + rnd(0, aU) };
+  }
+  const NUMEROS = [
+    {
+      id: 'n-contar', n: 1, nombre: 'Contar', lugar: 'NIDO DE LOS HUEVOS', icono: '123', color: '#FFC93C', sombra: '#C99A14', texto: '#1E3A2B',
+      tema: { bg: '#FFF6D6', borde: '#E8D79A', kick: '#7A5A00' }, huevo: '#FFC93C',
+      pasos() {
+        const ns = mezclar([2, 3, 4, 5, 6, 7, 8, 9, 10]).slice(0, 5);
+        return ns.flatMap((n, i) => [{ tipo: 'contar', n, obj: azar(OBJ) }, { tipo: 'trazo', letra: String(i + 1), niveles: N2 }]);
+      },
+    },
+    {
+      id: 'n-veinte', n: 2, nombre: 'Hasta 20', lugar: 'PLAYA DE LAS CONCHAS', icono: '20', color: '#4FA3E0', sombra: '#2B7BBF', texto: '#fff',
+      tema: { bg: '#E8F4FB', borde: '#C2DDEE', kick: '#1C5A8F' }, huevo: '#4FA3E0',
+      pasos() {
+        const ns = mezclar([11, 12, 13, 14, 15, 16, 17, 18, 19, 20]).slice(0, 5);
+        return ns.flatMap((n, i) => [{ tipo: 'contar', n, obj: azar(OBJ) }, { tipo: 'trazo', letra: '67890'[i], niveles: N2 }]);
+      },
+    },
+    {
+      id: 'n-juntar', n: 3, nombre: 'Juntar', lugar: 'PRADERA DE LAS SUMAS', icono: '1+2', color: '#2FA84F', sombra: '#1F7A37', texto: '#fff',
+      tema: { bg: '#E8F5DD', borde: '#C9DDB8', kick: '#2F6B3A' }, huevo: '#2FA84F',
+      pasos: () => Array.from({ length: 7 }, (_, i) => { const a = rnd(1, i < 3 ? 4 : 6); return { tipo: 'juntar', a, b: rnd(1, (i < 3 ? 6 : 10) - a), obj: azar(OBJ) }; }),
+    },
+    {
+      id: 'n-quitar', n: 4, nombre: 'Quitar', lugar: 'VOLCÁN DE LAS RESTAS', icono: '5−2', color: '#E5533D', sombra: '#A8382A', texto: '#fff',
+      tema: { bg: '#FFF1E4', borde: '#EBCDB1', kick: '#7A4A2A' }, huevo: '#E5533D',
+      pasos: () => Array.from({ length: 7 }, (_, i) => { const n = rnd(i < 3 ? 3 : 5, i < 3 ? 6 : 10); return { tipo: 'quitar', n, b: rnd(1, n - 1), obj: azar(OBJ) }; }),
+    },
+    {
+      id: 'n-decenas', n: 5, nombre: 'Paquetes de 10', lugar: 'LA EXCAVACIÓN', icono: '10', color: '#B5793F', sombra: '#8A5A2E', texto: '#fff',
+      tema: { bg: '#FCEBD3', borde: '#EBCDA6', kick: '#8A4B1C' }, huevo: '#B5793F',
+      pasos() {
+        const P = [{ tipo: 'amarrar' }];
+        for (let i = 0; i < 3; i++) P.push({ tipo: 'decenas', modo: 'leer', d: rnd(1, 7), u: rnd(1, 9) });
+        for (let i = 0; i < 3; i++) P.push({ tipo: 'decenas', modo: 'armar', d: rnd(1, 7), u: rnd(1, 9) });
+        return P;
+      },
+    },
+    {
+      id: 'n-llevar', n: 6, nombre: 'Sumas llevando', lugar: 'TALLER DE LOS HUESOS', icono: '+10', color: '#FF8A3D', sombra: '#C9601C', texto: '#1E3A2B',
+      tema: { bg: '#FCEBD3', borde: '#EBCDA6', kick: '#8A4B1C' }, huevo: '#FF8A3D',
+      pasos: () => [sumaCol(false), sumaCol(false), ...Array.from({ length: 5 }, () => sumaCol(true))].map(x => ({ tipo: 'columna', ...x })),
+    },
+    {
+      id: 'n-prestar', n: 7, nombre: 'Restas prestando', lugar: 'BODEGA DE REXI', icono: '−10', color: '#2B7BBF', sombra: '#1C5A8F', texto: '#fff',
+      tema: { bg: '#FCEBD3', borde: '#EBCDA6', kick: '#8A4B1C' }, huevo: '#2B7BBF',
+      pasos: () => [restaCol(false), restaCol(false), ...Array.from({ length: 5 }, () => restaCol(true))].map(x => ({ tipo: 'columna', ...x })),
+    },
+  ];
+
+  // Las tres islas comparten progreso, nido y zona de papás
+  const ISLAS = [
+    { id: 'letras', nombre: 'Letras', verbo: 'Aprende a leer', mundos: MUNDOS, color: '#2FA84F', sombra: '#1F7A37', tierra: ['#8ED07F', '#A7DE8F'] },
+    { id: 'trazos', nombre: 'Trazos', verbo: 'Aprende a escribir', mundos: TRAZOS, color: '#FF8A3D', sombra: '#C9601C', tierra: ['#E9D58C', '#F3E3A6'] },
+    { id: 'numeros', nombre: 'Números', verbo: 'Aprende a contar', mundos: NUMEROS, color: '#2B7BBF', sombra: '#1C5A8F', tierra: ['#E3B98A', '#EFCFA8'] },
+  ];
+  const TODOS = ISLAS.flatMap(i => i.mundos);
+  const islaDe = id => ISLAS.find(i => i.mundos.some(m => m.id === id));
+
   function voltear(s) { const t = s.normalize('NFD').replace(/[̀-ͯ]/g, ''); return t[1] + t[0]; }
   function mezclar(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
   function opcionesDe(resp, todas, n) { return mezclar([resp, ...mezclar(todas.filter(x => x !== resp)).slice(0, n - 1)]); }
@@ -172,7 +286,12 @@
     get: () => st,
     set(cambios) { Object.assign(st, cambios); localStorage.setItem(CLAVE, JSON.stringify(st)); },
     reiniciar() { st = { ...base, voz: st.voz, velocidad: st.velocidad }; localStorage.setItem(CLAVE, JSON.stringify(st)); },
-    abierto(i) { return st.todo || i === 0 || !!st.estrellas[MUNDOS[i - 1].id]; },
+    // Un mundo se abre cuando se termina el anterior de su misma isla
+    abierto(id) {
+      const is = islaDe(id); if (!is) return false;
+      const i = is.mundos.findIndex(m => m.id === id);
+      return st.todo || i === 0 || !!st.estrellas[is.mundos[i - 1].id];
+    },
     // Código para pasar el progreso a otro equipo (texto corto, sin servidor)
     codigo() {
       const d = { v: 1, n: st.nombre, e: st.estrellas, h: st.huevos, l: st.letrasVistas.join('') };
@@ -186,8 +305,8 @@
         const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(c), x => x.charCodeAt(0))));
         if (d.v !== 1 || typeof d.e !== 'object') return null;
         const estrellas = {};
-        for (const m of MUNDOS) if (d.e[m.id]) estrellas[m.id] = Math.max(1, Math.min(3, d.e[m.id] | 0));
-        return { nombre: String(d.n || '').slice(0, 16), estrellas, huevos: (d.h || []).filter(h => MUNDOS.some(m => m.id === h)), letrasVistas: [...String(d.l || '')].filter(l => LETRAS.some(x => x.l === l)) };
+        for (const m of TODOS) if (d.e[m.id]) estrellas[m.id] = Math.max(1, Math.min(3, d.e[m.id] | 0));
+        return { nombre: String(d.n || '').slice(0, 16), estrellas, huevos: (d.h || []).filter(h => TODOS.some(m => m.id === h)), letrasVistas: [...String(d.l || '')].filter(l => LETRAS.some(x => x.l === l)) };
       } catch (e) { return null; }
     },
     // Junta el progreso recibido con el de este equipo, sin perder nada
@@ -200,9 +319,13 @@
         letrasVistas: [...new Set([...st.letrasVistas, ...p.letrasVistas])],
       });
     },
-    siguiente() { const i = MUNDOS.findIndex((m, k) => Estado.abierto(k) && !st.estrellas[m.id]); return i < 0 ? MUNDOS.length - 1 : i; },
+    siguiente(isla = 'letras') {
+      const ms = (ISLAS.find(x => x.id === isla) || ISLAS[0]).mundos;
+      const i = ms.findIndex(m => Estado.abierto(m.id) && !st.estrellas[m.id]);
+      return i < 0 ? ms.length - 1 : i;
+    },
   };
 
-  window.Datos = { MUNDOS, LETRAS, VC, silabasDe, NOMBRE, PISTA, mezclar };
+  window.Datos = { MUNDOS, TRAZOS, NUMEROS, ISLAS, TODOS, islaDe, LETRAS, VC, silabasDe, NOMBRE, PISTA, mezclar, rnd };
   window.Estado = Estado;
 })();
