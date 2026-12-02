@@ -12,18 +12,18 @@
   ].map(([l, palabra, pic]) => ({ l, palabra, pic }));
 
   const SIL = {
-    c: ['ca', 'co', 'cu', 'que', 'qui'], g: ['ga', 'go', 'gu', 'gue', 'gui'], q: ['que', 'qui'],
-    k: ['ka', 'ke', 'ki', 'ko', 'ku'], w: ['wa', 'we', 'wi'], h: ['ha', 'he', 'hi', 'ho', 'hu'],
+    // cada letra muestra solo sus propias sílabas (que/qui son de la q, no de la c)
+    q: ['que', 'qui'], w: ['wa', 'we', 'wi'],
   };
   const NOMBRE = { b: 'be', c: 'ce', d: 'de', f: 'efe', g: 'ge', h: 'hache', j: 'jota', k: 'ka', l: 'ele', m: 'eme', n: 'ene', ñ: 'eñe', p: 'pe', q: 'cu', r: 'erre', s: 'ese', t: 'te', v: 'uve', w: 'doble uve', x: 'equis', y: 'ye', z: 'zeta' };
   const PISTA = {
-    b: 'Junta los labios y suéltalos con voz: «b, b».', c: 'Suena fuerte con a, o, u: «ca, co, cu».', d: 'La lengua toca detrás de los dientes de arriba: «d, d».',
-    f: 'Muerde suavecito tu labio de abajo y sopla: «ffff».', g: 'Suena en la garganta: «ga, go, gu».', h: '¡La hache es muda! No suena nada.',
+    b: 'Junta los labios y suéltalos con voz: «b, b».', c: 'Con a, o, u suena como en casa: «ca, co, cu». Con e, i suena como la s: «ce, ci».', d: 'La lengua toca detrás de los dientes de arriba: «d, d».',
+    f: 'Muerde suavecito tu labio de abajo y sopla: «ffff».', g: 'Con a, o, u suena en la garganta: «ga, go, gu». Con e, i suena como la j: «ge, gi».', h: '¡La hache es muda! No suena nada.',
     j: 'Suena en la garganta, como un ronquido suave: «jjjj».', l: 'La punta de la lengua arriba: «llll».', m: 'Labios cerrados y zumbido: «mmmm».',
     n: 'La lengua arriba y el sonido sale por la nariz: «nnnn».', ñ: 'Como la n, pero con la lengua pegada arriba: «ña».', p: 'Junta los labios y suelta aire: «p, p».',
     q: 'Siempre va con la u: «que, qui».', r: 'Entre vocales suena suave; al inicio, fuerte: «rrr».', s: 'Como una serpiente: «ssss».',
     t: 'La lengua toca los dientes y se suelta: «t, t».', v: 'Suena igual que la b: «v, v».', x: 'Suena «ks», como en taxi.', y: 'Suena como «ya, ye».', z: 'En muchos lugares suena como la s: «zzzz».',
-    k: 'Suena fuerte, como la c de casa.', w: 'Suena como «u»: «wa, we».',
+    k: 'Suena igual que la c de casa: «ka, ke, ki».', w: 'Suena como «u»: «wa, we».',
   };
   function silabasDe(l) {
     if (SIL[l]) return SIL[l];
@@ -96,8 +96,10 @@
         const W = [['es', 'camas', 'escamas'], ['is', 'la', 'isla'], ['al', 'to', 'alto'], ['ár', 'bol', 'arbol'], ['an', 'cla', 'ancla'], ['in', 'secto', 'insecto']];
         const P = [{ tipo: 'inversas' }];
         for (const [s, resto, pic] of mezclar(W)) {
-          const mal = mezclar([voltear(s), ...['as', 'es', 'is', 'os', 'us', 'al', 'el', 'ol', 'an', 'en', 'in', 'un', 'ar', 'or'].filter(x => x !== s.normalize('NFD').replace(/[̀-ͯ]/g, ''))]).slice(0, 2);
-          P.push({ tipo: 'elegir', titulo: 'Completa la palabra con la sílaba que falta', pic, antes: '', despues: resto, resp: s, opciones: mezclar([s, ...mal]), decir: s + resto });
+          // las opciones van sin tilde (si no, «ár» se delataría); la tilde aparece al llenar el hueco
+          const r = s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+          const mal = mezclar([voltear(s), ...['as', 'es', 'is', 'os', 'us', 'al', 'el', 'ol', 'an', 'en', 'in', 'un', 'ar', 'or'].filter(x => x !== r)]).slice(0, 2);
+          P.push({ tipo: 'elegir', titulo: 'Completa la palabra con la sílaba que falta', pic, antes: '', despues: resto, resp: r, relleno: s, opciones: mezclar([r, ...mal]), decir: s + resto });
         }
         return P;
       },

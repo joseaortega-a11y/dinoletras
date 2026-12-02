@@ -9,6 +9,7 @@
   const NOMBRES = { huevo: ['huevo', 'huevos'], estrella: ['estrella', 'estrellas', 1], flor: ['flor', 'flores', 1], fresa: ['fresa', 'fresas', 1], globo: ['globo', 'globos'], hoja: ['hoja', 'hojas', 1] };
   const fem = obj => !!(NOMBRES[obj] || [])[2];
   const cuantos = obj => (fem(obj) ? 'Cuántas' : 'Cuántos') + ' ' + nom(obj, 2);
+  const suel = n => `${n} ${n === 1 ? 'suelto' : 'sueltos'}`;
   const nom = (obj, n) => (NOMBRES[obj] || [obj, obj + 's'])[n === 1 ? 0 : 1];
 
   function rexiDice(texto, w = 110) {
@@ -100,7 +101,7 @@
       </section>`;
     contables(ctx, ctx.main.querySelector('[data-zona]'));
     responder(ctx, ctx.main.querySelector('[data-ops]'), r, async () => { ctx.main.querySelector('[data-hueco]').classList.add('lleno'); await Voz.decir(`${a} más ${b} es ${r}.`); });
-    ctx.instruccion(`Hay ${a} y llegan ${b} más. ¿Cuántos son en total? ${a} más ${b}.`);
+    ctx.instruccion(`Hay ${a} ${nom(p.obj, a)} y ${b === 1 ? 'llega' : 'llegan'} ${b} más. ¿${fem(p.obj) ? 'Cuántas' : 'Cuántos'} son en total? ${a} más ${b}.`);
   };
 
   // ---------- Quitar (restas hasta 10) ----------
@@ -200,7 +201,7 @@
         </section>`;
       responder(ctx, ctx.main.querySelector('[data-ops]'), N, async () => {
         ctx.main.querySelector('[data-cd]').textContent = p.d; ctx.main.querySelector('[data-cu]').textContent = p.u;
-        await Voz.decir(`${p.d} ${p.d === 1 ? 'paquete' : 'paquetes'} son ${p.d * 10}, y ${p.u} sueltos: ${N}.`);
+        await Voz.decir(`${p.d} ${p.d === 1 ? 'paquete' : 'paquetes'} son ${p.d * 10}, y ${suel(p.u)}: ${N}.`);
       });
       ctx.instruccion(`¿Cuántos huesos hay? Cuenta los paquetes de diez en diez, y luego los sueltos.`);
       return;
@@ -243,7 +244,7 @@
       if (listo) return;
       if (d === p.d && u === p.u) {
         listo = true; Sfx.bien();
-        await Voz.decir(`¡Eso es! ${d} decenas y ${u} unidades: ${N}.`);
+        await Voz.decir(`¡Eso es! ${d} ${d === 1 ? 'decena' : 'decenas'} y ${u} ${u === 1 ? 'unidad' : 'unidades'}: ${N}.`);
         if (!ctx.vivo()) return;
         U().confeti(40); await U().alabar(); ctx.listo(200);
       } else {
@@ -251,7 +252,7 @@
         U().animo(d !== p.d ? `Revisa los paquetes: necesitas ${p.d}.` : `Revisa los sueltos: necesitas ${p.u}.`);
       }
     };
-    ctx.instruccion(`Arma el número ${N}: ${p.d} paquetes de diez y ${p.u} huesos sueltos.`);
+    ctx.instruccion(`Arma el número ${N}: ${p.d} ${p.d === 1 ? 'paquete' : 'paquetes'} de diez y ${p.u} ${p.u === 1 ? 'hueso suelto' : 'huesos sueltos'}.`);
   };
 
   // ---------- Columna: sumas llevando y restas pidiendo prestado ----------
@@ -302,13 +303,13 @@
     const llenar = (sel, v) => { const c = $(sel); c.textContent = v; c.classList.remove('activa'); c.classList.add('llena'); };
 
     // Pregunta con teclado: se revisa cuando ya se escribieron todas las cifras
-    let esperado = null, escrito = '', alAcertar = null, fallos = 0, pista = '';
+    let esperado = null, escrito = '', alAcertar = null, fallos = 0, pista = '', pausa = false;
     function preguntar(texto, resp, pistaTxt, cb) {
       esperado = String(resp); escrito = ''; alAcertar = cb; fallos = 0; pista = pistaTxt;
       $('[data-preg]').innerHTML = `<span>${texto} =</span><span class="resp" data-resp></span>`;
     }
     $('[data-tec]').onclick = async e => {
-      if (esperado == null) return;
+      if (esperado == null || pausa) return;
       const b = e.target.closest('button'); if (!b) return;
       const r = $('[data-resp]');
       if (b.dataset.borra != null) { escrito = escrito.slice(0, -1); r.textContent = escrito; Sfx.toque(); return; }
@@ -321,7 +322,8 @@
         fallos++; ctx.error(); U().sacudir(r);
         const t = fallos >= 2 ? `Pista: ${pista}` : '¡Casi! Inténtalo otra vez.';
         Sfx.mal(); decir(t);
-        await espera(500); escrito = ''; r.textContent = '';
+        // mientras se borra la respuesta equivocada no se aceptan teclas (si no, cuenta errores de más)
+        pausa = true; await espera(500); pausa = false; escrito = ''; r.textContent = '';
       }
     };
 
@@ -348,7 +350,8 @@
           $('[data-chd]').innerHTML = '<span class="lleva">1</span>';
           Sfx.poner();
           llenar('[data-ru]', resU);
-          await decir(`Quedan ${resU} sueltos: escribimos el ${resU} y llevamos 1 arriba.`, `Quedan <b>${resU}</b>: escribimos el ${resU} y <b>llevamos 1</b>.`);
+          const quedan = resU === 0 ? 'No quedan sueltos' : `${resU === 1 ? 'Queda' : 'Quedan'} ${suel(resU)}`;
+          await decir(`${quedan}: escribimos el ${resU} y llevamos 1 arriba.`, `${resU === 0 ? 'No quedan sueltos' : `${resU === 1 ? 'Queda' : 'Quedan'} <b>${resU}</b>`}: escribimos el ${resU} y <b>llevamos 1</b>.`);
         } else {
           llenar('[data-ru]', resU);
         }
@@ -387,7 +390,7 @@
         const dijoNo = b.dataset.alc === 'no';
         if (dijoNo !== presta) {
           ctx.error(); U().sacudir(b); Sfx.mal();
-          decir(presta ? `Mira: solo hay ${aU} sueltos y hay que quitar ${bU}. ¡No alcanza!` : `Sí alcanza: hay ${aU} sueltos y solo quitamos ${bU}.`);
+          decir(presta ? `Mira: ${aU === 0 ? 'no hay sueltos' : `solo hay ${suel(aU)}`} y hay que quitar ${bU}. ¡No alcanza!` : `Sí alcanza: hay ${suel(aU)} y solo quitamos ${bU}.`);
           return;
         }
         Sfx.bien();

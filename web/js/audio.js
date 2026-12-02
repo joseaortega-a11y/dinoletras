@@ -21,6 +21,15 @@
     return null;
   }
 
+  // Sílabas inversas sueltas («us», «is», «or»…): las voces las leen como siglas y deletrean «u ese».
+  // Con tilde ya no parecen siglas y se pronuncian como sílaba. (es, el, en, un, al son palabras y se leen bien)
+  const TILDE = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' };
+  function pronunciable(texto) {
+    const t = String(texto).trim();
+    if (/^[aeiou][slnr]$/i.test(t) && !/^(es|el|en|un|al)$/i.test(t)) return TILDE[t[0].toLowerCase()] + t.slice(1);
+    return texto;
+  }
+
   let turno = 0; // para cancelar lecturas encadenadas
   const Voz = {
     disponible: !!synth,
@@ -32,7 +41,7 @@
       if (!opts.encadenar) Voz.callar();
       const mio = turno;
       return new Promise(res => {
-        const u = new SpeechSynthesisUtterance(texto);
+        const u = new SpeechSynthesisUtterance(pronunciable(texto));
         const v = vozElegida();
         if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'es-MX';
         const base = (window.Estado && Estado.get().velocidad) || 0.9;
@@ -116,7 +125,9 @@
               for (const res of e.results) for (const a of res) alts.push(a.transcript);
               oido = alts.join(' | ');
             };
-            r.onend = () => { clearTimeout(t); setTimeout(res, 250); };
+            // Sin internet (o sin permiso) el reconocimiento falla enseguida: se sigue grabando hasta `max`
+            // para que el niño pueda escucharse. Si sí reconoció algo, se termina antes.
+            r.onend = () => { if (oido == null) return; clearTimeout(t); setTimeout(res, 250); };
             r.onerror = () => { };
             r.start();
           } catch (e) { r = null; }

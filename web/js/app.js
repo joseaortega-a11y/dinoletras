@@ -426,7 +426,7 @@
     const p = pantalla('', { bg: '#F3F8EA', borde: '#D5E5C6', kick: '#4A6553' });
     const a = 3 + Math.floor(Math.random() * 6), b = 4 + Math.floor(Math.random() * 6);
     p.innerHTML = `
-      <header class="hdr"><a class="ico" href="#" aria-label="Volver al mapa">${I.atras()}</a>
+      <header class="hdr"><a class="ico" href="#" aria-label="Volver al inicio">${I.atras()}</a>
         <div class="tit"><span class="kick">SOLO PARA ADULTOS</span><h1 class="titulo">Zona de papás y maestros</h1></div></header>
       <main class="main centro"><section class="card" style="width:520px; align-items:center; text-align:center">
         <p class="h2">Para entrar, resuelve:</p>
@@ -447,7 +447,7 @@
     const voces = Voz.voces();
     const filas = ISLAS.map(is => `<p style="font:700 18px Fredoka, sans-serif; margin-top:6px">Isla de ${is.id === "letras" ? "las" : "los"} ${is.nombre}</p>` + is.mundos.map(m => `<div class="fila" style="justify-content:space-between; font:400 17px Andika, sans-serif"><span>${m.n}. ${m.nombre}</span><span>${st.estrellas[m.id] ? [1, 2, 3].map(k => I.estrella(16, k <= st.estrellas[m.id] ? "#FFC93C" : "#fff")).join("") : "<span style=\"color:#6B7A70\">sin jugar</span>"}</span></div>`).join("")).join("");
     p.innerHTML = `
-      <header class="hdr"><a class="ico" href="#" aria-label="Volver al mapa">${I.atras()}</a>
+      <header class="hdr"><a class="ico" href="#" aria-label="Volver al inicio">${I.atras()}</a>
         <div class="tit"><span class="kick">SOLO PARA ADULTOS</span><h1 class="titulo">Ajustes y progreso</h1></div>
         <button class="btn azul chico" id="pasar">Pasar progreso a otro equipo</button></header>
       <main class="main" style="grid-template-columns:1fr 1fr">
@@ -494,7 +494,7 @@
     const enlace = PUBLICA + '#progreso=' + Estado.codigo();
     const mio = Estado.leerCodigo(Estado.codigo());
     p.innerHTML = `
-      <header class="hdr"><a class="ico" href="#" aria-label="Volver al mapa">${I.atras()}</a>
+      <header class="hdr"><a class="ico" href="#" aria-label="Volver al inicio">${I.atras()}</a>
         <div class="tit"><span class="kick">SOLO PARA ADULTOS</span><h1 class="titulo">Pasar el progreso</h1></div></header>
       <main class="main" style="grid-template-columns:1fr 1fr">
         <section class="card">

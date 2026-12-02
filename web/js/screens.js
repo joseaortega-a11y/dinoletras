@@ -63,7 +63,8 @@
     ej.innerHTML = EJ[v].map(w => `<button class="ficha" style="--suave:#F6F1EA; font-size:36px; height:64px" data-w="${w}"><span style="color:${p.color}">${w[0]}</span>${w.slice(1)}</button>`).join('');
     ej.onclick = e => { const b = e.target.closest('[data-w]'); if (b) { Sfx.toque(); Voz.decir(b.dataset.w); } };
     const $ = s => ctx.main.querySelector(s);
-    $('[data-oir]').onclick = async () => { await Voz.decir(v, { lento: true }); await espera(200); Voz.decir(`${v}, de ${p.palabra}`, { encadenar: true }); };
+    // si se cambia de pantalla a media frase, la segunda parte ya no se dice
+    $('[data-oir]').onclick = async () => { if (!await Voz.decir(v, { lento: true })) return; await espera(200); if (ctx.vivo()) Voz.decir(`${v}, de ${p.palabra}`, { encadenar: true }); };
     $('[data-pal]').onclick = () => Voz.decir(p.palabra);
     $('[data-lento]').onclick = () => Voz.decir(`${v}${v}${v}`, { rate: 0.4 });
     $('[data-tu]').onclick = e => U().ahoraTu(e.currentTarget, v, { reconocer: false, max: 2500 });
@@ -83,7 +84,7 @@
       </div>`).join('');
     ctx.main.innerHTML = `
       <section class="card" style="gap:18px">
-        <div class="fila"><h2 class="h2" style="flex:1">Busca la «${v}» en cada palabra</h2><span class="pastilla" data-cuenta>0 de ${total}</span></div>
+        <div class="fila"><h2 class="h2" style="flex:1">Busca la «${v}». ¡Ojo: en una palabra no está!</h2><span class="pastilla" data-cuenta>0 de ${total}</span></div>
         <div style="display:flex; flex-direction:column; gap:16px">${filas}</div>
       </section>
       <aside style="display:flex; flex-direction:column; justify-content:flex-end; gap:12px">
@@ -207,7 +208,7 @@
         <p class="sub">${voc ? Pics.boca[l].txt : PISTA[l] || ''}</p>
         ${sil.length ? `<h2 style="font:700 22px Fredoka, sans-serif">Junta la ${l} con las vocales</h2>
         <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:12px" data-sils>
-          ${sil.map((s, k) => `<button style="height:78px; border-radius:20px; border:3px solid ${Object.values(VC)[k % 5]}; background:#fff; font:700 36px Andika, sans-serif" data-s="${s}">${s}</button>`).join('')}
+          ${sil.map(s => `<button style="height:78px; border-radius:20px; border:3px solid ${VC[[...s].reverse().find(ch => VC[ch])] || '#D5E5C6'}; background:#fff; font:700 36px Andika, sans-serif" data-s="${s}">${s}</button>`).join('')}
         </div>` : ''}
         <div class="fila empuja">
           <button class="btn rojo" style="flex:1" data-tu>${I.mic(26)} Repite: «${x.palabra}»</button>
@@ -326,7 +327,7 @@
       if (hecho) return;
       if (piz.demostrando) { piz.parar(); btnDemo.disabled = false; }
       const r = piz.revisar();
-      if (r.vacio) { Voz.decir(forma ? 'Primero traza con tu dedo.' : 'Primero traza con tu dedo.'); return; }
+      if (r.vacio) { Voz.decir('Primero traza con tu dedo.'); return; }
       const ok = r.ok || (intentos >= 2 && r.cobertura >= 0.45 && r.precision >= 0.6);
       if (ok) {
         if (nv < niveles.length - 1) {
@@ -418,7 +419,7 @@
       <section class="card" style="padding:0; overflow:hidden; background:${Pics.cielo(p.escena)}">${Pics.escena(p.escena)}</section>
       <section class="card" style="padding:32px; gap:24px">
         <p data-frase style="font:700 66px/1.4 Andika, sans-serif">${U().palabrasHtml(p.texto)}</p>
-        <p class="sub">Toca una palabra para oírla. La amarilla es la que Rexi está leyendo.</p>
+        <p class="sub">Toca una palabra para oírla. La palabra amarilla es la que Rexi está leyendo.</p>
         <div class="fila" style="flex-wrap:wrap">
           <button class="btn azul" data-leer>${I.voz(26)} Leer la frase</button>
           <button class="btn rojo" data-tu>${I.mic(26)} Ahora léela tú</button>
@@ -523,7 +524,7 @@
         <button class="btn naranja grande empuja" data-sig disabled>¡A jugar! ${I.sig(28)}</button>
       </section>`;
     const vistas = new Set();
-    ctx.main.querySelector('[data-oir]').onclick = async () => { await Voz.decir('se', { lento: true }); await espera(300); Voz.decir('es', { lento: true, encadenar: true }); };
+    ctx.main.querySelector('[data-oir]').onclick = async () => { if (!await Voz.decir('se', { lento: true })) return; await espera(300); if (ctx.vivo()) Voz.decir('es', { lento: true, encadenar: true }); };
     ctx.main.querySelector('[data-s]').onclick = e => {
       const b = e.target.closest('[data-x]'); if (!b) return;
       Sfx.toque(); Voz.decir(b.dataset.x, { lento: true });
@@ -534,7 +535,7 @@
       if (n >= 5) ctx.main.querySelector('[data-sig]').disabled = false;
     };
     ctx.main.querySelector('[data-sig]').onclick = () => { Sfx.bien(); ctx.listo(); };
-    ctx.instruccion('En las sílabas inversas, la vocal va primero. e, ese: es.');
+    ctx.instruccion('En las sílabas inversas, la vocal va primero. e, s: es.');
   };
 
   // ---------- Triples: máquina de sílabas ----------
@@ -680,7 +681,7 @@
     $('[data-sil]').onclick = e => { sil = !sil; pintar(); e.currentTarget.textContent = sil ? 'Ocultar sílabas' : 'Ver sílabas'; };
     $('[data-tu]').onclick = e => { sonando = false; U().ahoraTu(e.currentTarget, todo, { max: 15000, onOido: r => { if (!r.oido) return; const o = quitaAcento(r.oido.toLowerCase()); texto.querySelectorAll('.pal').forEach(s => { if (o.includes(quitaAcento(s.dataset.w.toLowerCase()))) s.classList.add('bien'); }); } }); };
     $('[data-mio]').onclick = () => Mic.grabacion ? Mic.reproducir() : Voz.decir('Primero lee en voz alta con el botón rojo.');
-    $('[data-dificil]').onclick = async () => { const s = window.silabas(p.dificil); for (const x of s) { await Voz.decir(x, { rate: 0.5, encadenar: true }); await espera(250); } Voz.decir(p.dificil, { encadenar: true }); };
+    $('[data-dificil]').onclick = async () => { const s = window.silabas(p.dificil); for (const x of s) { if (!await Voz.decir(x, { rate: 0.5, encadenar: true }) || !ctx.vivo()) return; await espera(250); } if (ctx.vivo()) Voz.decir(p.dificil, { encadenar: true }); };
     let listo = false;
     $('[data-ops]').onclick = async e => {
       const b = e.target.closest('[data-op]'); if (!b || listo) return;
